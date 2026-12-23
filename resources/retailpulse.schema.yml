@@ -1,0 +1,42 @@
+# Unity Catalog schema for datasets published by retailpulse_medallion.
+# The catalog must already exist. storage_root is omitted because Free Edition
+# does not support custom workspace storage locations.
+
+resources:
+  schemas:
+    retailpulse:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: >
+        RetailPulse medallion schema. The Lakeflow pipeline publishes
+        streaming tables and materialized views here.
+      properties:
+        project: retailpulse
+        purpose: medallion
+    silver:
+      name: silver
+      catalog_name: ${var.catalog}
+      comment: >
+        Silver quality and CDC tables: order_events_clean,
+        order_events_quarantine, orders_current, and products_history.
+      properties:
+        project: retailpulse
+        purpose: silver
+    gold:
+      name: gold
+      catalog_name: ${var.catalog}
+      comment: >
+        Gold analytics tables: daily_sales, seller_delivery, customer_rfm,
+        review_trend, and product_price_history.
+      properties:
+        project: retailpulse
+        purpose: gold
+    governance:
+      name: governance
+      catalog_name: ${var.catalog}
+      comment: >
+        Access policy for customer geography: principal_scope, the state
+        row filter, the ZIP prefix mask, and the restricted views.
+      properties:
+        project: retailpulse
+        purpose: governance

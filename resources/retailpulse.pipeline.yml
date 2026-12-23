@@ -1,0 +1,41 @@
+# Single Lakeflow pipeline for the RetailPulse medallion model.
+# Free Edition allows one active pipeline per pipeline type, so bronze, silver,
+# and gold datasets share this pipeline. Silver datasets are implemented.
+# Each layer glob matches that layer's Python and SQL files only.
+
+resources:
+  pipelines:
+    retailpulse_medallion:
+      name: retailpulse_medallion
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      channel: CURRENT
+      root_path: ".."
+
+      libraries:
+        - glob:
+            include: ../pipelines/retailpulse/bronze/**
+        - glob:
+            include: ../pipelines/retailpulse/silver/**
+        - glob:
+            include: ../pipelines/retailpulse/gold/**
+
+      environment:
+        dependencies:
+          # Editable install of this project from the deployed bundle root.
+          - --editable ${workspace.file_path}
+
+      configuration:
+        retailpulse.catalog: ${var.catalog}
+        retailpulse.schema: ${var.schema}
+        retailpulse.order_events_path: /Volumes/${var.catalog}/silver/order_events
+        retailpulse.product_changes_path: /Volumes/${var.catalog}/silver/product_changes
+        retailpulse.order_items_path: /Volumes/${var.catalog}/gold/order_items
+        retailpulse.order_reviews_path: /Volumes/${var.catalog}/gold/order_reviews
+        retailpulse.customers_path: /Volumes/${var.catalog}/gold/customers
+        retailpulse.delivery_promises_path: /Volumes/${var.catalog}/gold/delivery_promises
+
+      tags:
+        project: retailpulse
+        platform: databricks-free-edition

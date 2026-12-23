@@ -1,0 +1,28 @@
+# AI/BI dashboards over the gold schema. Set warehouse_id before deploy.
+
+resources:
+  dashboards:
+    revenue_analysis:
+      display_name: Revenue Analysis
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      file_path: ../dashboards/revenue_analysis.lvdash.json
+    delivery_analysis:
+      display_name: Delivery Analysis
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      file_path: ../dashboards/delivery_analysis.lvdash.json
+    review_trends:
+      display_name: Review Trends
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      file_path: ../dashboards/review_trends.lvdash.json
+    rfm_segmentation:
+      display_name: RFM Segmentation
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: gold
+      file_path: ../dashboards/rfm_segmentation.lvdash.json

@@ -1,0 +1,22 @@
+---
+description: SQL dataset rules for Lakeflow pipelines
+globs: pipelines/**/*.sql
+alwaysApply: false
+---
+
+# Lakeflow SQL
+
+Declare datasets inside the pipeline.
+
+```sql
+CREATE OR REFRESH STREAMING TABLE silver_stores (
+  CONSTRAINT store_id_present EXPECT (store_id IS NOT NULL) ON VIOLATION FAIL UPDATE
+)
+AS SELECT store_id, store_name FROM STREAM bronze_stores;
+```
+
+- Use `CREATE OR REFRESH STREAMING TABLE` for bronze and silver.
+- Use `CREATE OR REFRESH MATERIALIZED VIEW` for gold.
+- Read upstream pipeline datasets by name.
+- Place files in `pipelines/retailpulse/{bronze,silver,gold}/`.
+- The pipeline already includes those three directories. A new `.sql` file is picked up on the next deploy.

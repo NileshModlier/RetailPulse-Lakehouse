@@ -1,0 +1,34 @@
+[project]
+name = "retailpulse"
+version = "0.0.1"
+description = "Shared library for the RetailPulse lakehouse. Dataset definitions live in pipelines/retailpulse."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "ruff",
+  # Local type stubs for Lakeflow pipeline decorators.
+  "databricks-dlt",
+  "databricks-connect>=16.4,<16.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/retailpulse"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/retailpulse" = "retailpulse"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "pipelines", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]

@@ -1,0 +1,24 @@
+# Managed volumes for silver inputs. storage_location is omitted so the
+# volume uses the parent schema location. Free Edition has no custom
+# workspace storage location.
+
+resources:
+  volumes:
+    olist_orders:
+      catalog_name: ${resources.schemas.silver.catalog_name}
+      schema_name: ${resources.schemas.silver.name}
+      name: olist_orders
+      volume_type: MANAGED
+      comment: olist_orders_dataset.csv. The replay task reads this file and does not publish it.
+    order_events:
+      catalog_name: ${resources.schemas.silver.catalog_name}
+      schema_name: ${resources.schemas.silver.name}
+      name: order_events
+      volume_type: MANAGED
+      comment: JSON batches written by the M1 replay engine.
+    product_changes:
+      catalog_name: ${resources.schemas.silver.catalog_name}
+      schema_name: ${resources.schemas.silver.name}
+      name: product_changes
+      volume_type: MANAGED
+      comment: One JSON product change per line for SCD Type 2.

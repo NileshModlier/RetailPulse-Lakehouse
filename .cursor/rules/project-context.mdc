@@ -1,0 +1,21 @@
+---
+description: RetailPulse lakehouse scope, Free Edition limits, and where code belongs
+alwaysApply: true
+---
+
+# RetailPulse Lakehouse
+
+Target platform is Databricks Free Edition: Python, SQL, Unity Catalog, and one triggered serverless Lakeflow pipeline.
+
+- Publish tables through the `retailpulse_medallion` pipeline. Keep bronze, silver, and gold in that single pipeline.
+- Use serverless compute. Leave `clusters`, Scala, R, and Lakeflow Connect CDC out of this project.
+- Read catalog and schema from bundle variables `${var.catalog}` and `${var.schema}`.
+- Put shared Python in `src/retailpulse`. Put dataset files in `pipelines/retailpulse/{bronze,silver,gold}`. Put bundle YAML in `resources/`. Put job task source in `jobs/`.
+- Follow `docs/data-contract.md` and `docs/medallion-design.md` before adding a dataset.
+- `retailpulse_refresh` runs replay, then the one pipeline, then data checks. Free Edition allows five concurrent job tasks and one active pipeline per pipeline type.
+- The M1 replay engine is `src/retailpulse/events.py` and `src/retailpulse/replay_events.py`. It reads `olist_orders_dataset` and writes JSON event batches. Leave Auto Loader and Lakeflow out of that path.
+- Silver tables are `silver.order_events_clean`, `silver.order_events_quarantine`, `silver.orders_current` (AUTO CDC SCD Type 1), and `silver.products_history` (AUTO CDC SCD Type 2). Rules are `valid_order_id`, `known_status`, and `sensible_time`. Sequence by business time so a late event does not roll the current row backward.
+- Gold tables are `gold.daily_sales`, `gold.seller_delivery`, `gold.customer_rfm`, `gold.review_trend`, `gold.product_price_history`, and `gold.customer_geo`. Revenue is item price, not freight. On-time means the delivery date is on or before the estimate.
+- Governance roles are `retail_admin`, `analyst`, and `regional_manager`. `gold.customer_geo` uses `governance.allow_customer_state` and `governance.mask_zip_prefix`. Unknown principals see no rows. Create the functions before the pipeline update that publishes `customer_geo`.
+
+Add further bronze dataset files only when a phase asks for them.

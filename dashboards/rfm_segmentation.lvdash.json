@@ -1,0 +1,112 @@
+{
+  "datasets": [
+    {
+      "name": "ds_rfm",
+      "displayName": "RFM segments",
+      "queryLines": [
+        "SELECT rfm_segment,\n",
+        "       COUNT(*) AS customers,\n",
+        "       SUM(CASE WHEN is_repeat THEN 1 ELSE 0 END) AS repeat_customers\n",
+        "FROM customer_rfm\n",
+        "GROUP BY rfm_segment\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "rfm",
+      "displayName": "RFM Segmentation",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 6, "height": 3},
+          "widget": {
+            "name": "repeat_customer_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rfm",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "repeat_customer_rate",
+                      "expression": "SUM(`repeat_customers`) / SUM(`customers`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Repeat customer rate", "showTitle": true},
+              "encodings": {
+                "value": {
+                  "fieldName": "repeat_customer_rate",
+                  "displayName": "Repeat customer rate",
+                  "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}
+                }
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 6, "y": 0, "width": 6, "height": 3},
+          "widget": {
+            "name": "customers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rfm",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "customers", "expression": "SUM(`customers`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Customers", "showTitle": true},
+              "encodings": {
+                "value": {"fieldName": "customers", "displayName": "Customers"}
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 0, "y": 3, "width": 12, "height": 6},
+          "widget": {
+            "name": "customers_by_segment",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rfm",
+                  "disaggregated": true,
+                  "fields": [
+                    {"name": "rfm_segment", "expression": "`rfm_segment`"},
+                    {"name": "customers", "expression": "`customers`"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {"title": "Customers by segment", "showTitle": true},
+              "encodings": {
+                "x": {"fieldName": "rfm_segment", "displayName": "Segment", "scale": {"type": "categorical"}},
+                "y": {"fieldName": "customers", "displayName": "Customers", "scale": {"type": "quantitative"}}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "datasets": [
+    {
+      "name": "ds_delivery",
+      "displayName": "Seller delivery",
+      "queryLines": [
+        "SELECT seller_id, delivered_orders, on_time_orders, late_orders, on_time_rate, late_share\n",
+        "FROM seller_delivery\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "delivery",
+      "displayName": "Delivery Analysis",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "on_time_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_delivery",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "on_time_rate", "expression": "SUM(`on_time_orders`) / SUM(`delivered_orders`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "On-time rate", "showTitle": true},
+              "encodings": {
+                "value": {
+                  "fieldName": "on_time_rate",
+                  "displayName": "On-time rate",
+                  "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}
+                }
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 4, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "late_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_delivery",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "late_share", "expression": "SUM(`late_orders`) / SUM(`delivered_orders`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Late share", "showTitle": true},
+              "encodings": {
+                "value": {
+                  "fieldName": "late_share",
+                  "displayName": "Late share",
+                  "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}
+                }
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 8, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "delivered_orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_delivery",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "delivered_orders", "expression": "SUM(`delivered_orders`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Delivered orders", "showTitle": true},
+              "encodings": {
+                "value": {"fieldName": "delivered_orders", "displayName": "Delivered orders"}
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 0, "y": 3, "width": 12, "height": 6},
+          "widget": {
+            "name": "late_share_by_seller",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_delivery",
+                  "disaggregated": true,
+                  "fields": [
+                    {"name": "seller_id", "expression": "`seller_id`"},
+                    {"name": "late_share", "expression": "`late_share`"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {"title": "Late share by seller", "showTitle": true},
+              "encodings": {
+                "x": {"fieldName": "seller_id", "displayName": "Seller", "scale": {"type": "categorical"}},
+                "y": {"fieldName": "late_share", "displayName": "Late share", "scale": {"type": "quantitative"}}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

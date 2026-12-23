@@ -1,0 +1,55 @@
+# Daily refresh: replay the orders snapshot, update the one pipeline, then check.
+# Development mode pauses this schedule. Production mode leaves it active.
+# full_refresh is required because replay replaces batch_*.json in place.
+# A streaming checkpoint would keep the previous snapshot.
+
+resources:
+  jobs:
+    retailpulse_refresh:
+      name: retailpulse_refresh
+      description: >
+        Replay olist orders, refresh retailpulse_medallion, then run
+        reconciliation, revenue validation, and known-quirk tracking.
+      max_concurrent_runs: 1
+
+      trigger:
+        periodic:
+          interval: 1
+          unit: DAYS
+
+      environments:
+        - environment_key: retailpulse
+          spec:
+            environment_version: "2"
+            dependencies:
+              - --editable ${workspace.file_path}
+
+      tasks:
+        - task_key: replay
+          environment_key: retailpulse
+          spark_python_task:
+            python_file: ../jobs/replay_task.py
+            parameters:
+              - --input
+              - /Volumes/${var.catalog}/silver/olist_orders/olist_orders_dataset.csv
+              - --output
+              - /Volumes/${var.catalog}/silver/order_events
+
+        - task_key: refresh_pipeline
+          depends_on:
+            - task_key: replay
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.retailpulse_medallion.id}
+            full_refresh: true
+
+        - task_key: checks
+          depends_on:
+            - task_key: refresh_pipeline
+          environment_key: retailpulse
+          spark_python_task:
+            python_file: ../jobs/checks_task.py
+            parameters:
+              - --catalog
+              - ${var.catalog}
+              - --items
+              - /Volumes/${var.catalog}/gold/order_items

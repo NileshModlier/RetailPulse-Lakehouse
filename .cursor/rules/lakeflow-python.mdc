@@ -1,0 +1,26 @@
+---
+description: Python dataset rules for Lakeflow pipelines
+globs:
+  - pipelines/**/*.py
+  - src/**/*.py
+alwaysApply: false
+---
+
+# Lakeflow Python
+
+Define datasets with `from pyspark import pipelines as dp`.
+
+```python
+@dp.table(name="silver_stores")
+@dp.expect_or_fail("store_id_present", "store_id IS NOT NULL")
+def silver_stores():
+    return spark.readStream.table("bronze_stores").select("store_id", "store_name")
+```
+
+- Bronze and silver datasets are streaming tables. Gold datasets are materialized views (`@dp.materialized_view`).
+- Name the function and the table `{layer}_{entity}` as listed in `docs/data-contract.md`.
+- Read upstream datasets by pipeline table name. Build the published name from `spark.conf.get("retailpulse.catalog")` and `spark.conf.get("retailpulse.schema")` only when a fully qualified name is required.
+- Put reusable functions in `src/retailpulse` and import the `retailpulse` package.
+- Keep one entity per file under `pipelines/retailpulse/{bronze,silver,gold}/`.
+- `_layer.py` declares nothing. Leave it in place so the layer glob still matches if a layer is temporarily empty.
+- Declare a row filter or column mask on the materialized view. Create the SQL functions outside the pipeline. A pipeline update cannot run `CREATE FUNCTION`.

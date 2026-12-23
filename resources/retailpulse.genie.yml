@@ -1,0 +1,243 @@
+# Genie space for the gold tables. Requires the direct deployment engine.
+# warehouse_id is the Free Edition SQL warehouse.
+
+resources:
+  genie_spaces:
+    retailpulse:
+      title: RetailPulse
+      description: >
+        Revenue, delivery, reviews, customer segments, and selling prices
+        for the RetailPulse gold layer.
+      warehouse_id: ${var.warehouse_id}
+      serialized_space:
+        version: 2
+        config:
+          sample_questions:
+            - id: c6000000000000000000000000000001
+              question:
+                - What is total revenue?
+            - id: c6000000000000000000000000000002
+              question:
+                - What share of delivered orders arrived on time?
+            - id: c6000000000000000000000000000003
+              question:
+                - How are review scores trending?
+            - id: c6000000000000000000000000000004
+              question:
+                - Which RFM segment has the most customers?
+        data_sources:
+          tables:
+            - identifier: ${var.catalog}.gold.customer_rfm
+              description:
+                - One row per person. Recency, frequency, spend, and RFM segment. A repeat customer has two or more orders.
+              column_configs:
+                - column_name: frequency
+                - column_name: is_repeat
+                  description:
+                    - True when the customer has at least two purchase orders.
+                  synonyms:
+                    - repeat customer
+                    - returning customer
+                - column_name: monetary
+                  synonyms:
+                    - spend
+                    - customer value
+                - column_name: recency_days
+                - column_name: rfm_segment
+                  synonyms:
+                    - customer segment
+                    - rfm group
+            - identifier: ${var.catalog}.gold.daily_sales
+              description:
+                - One row per purchase date. Revenue is item price only. Freight is separate. Canceled and unavailable orders are already removed.
+              column_configs:
+                - column_name: average_order_value
+                  synonyms:
+                    - aov
+                    - average basket
+                - column_name: revenue
+                  description:
+                    - Sum of item price. Freight is not included.
+                  synonyms:
+                    - sales
+                    - merchandise revenue
+                - column_name: sale_date
+            - identifier: ${var.catalog}.gold.product_price_history
+              description:
+                - Observed average selling price of a product on a purchase date. This is not the product attribute history.
+              column_configs:
+                - column_name: average_price
+                  synonyms:
+                    - selling price
+                    - unit price
+                - column_name: product_id
+            - identifier: ${var.catalog}.gold.review_trend
+              description:
+                - One row per review date. average_score is the mean score from 1 to 5.
+              column_configs:
+                - column_name: average_score
+                  synonyms:
+                    - review score
+                    - rating
+                    - customer satisfaction
+                - column_name: review_date
+            - identifier: ${var.catalog}.gold.seller_delivery
+              description:
+                - One row per seller. on_time_rate and late_share are shares of delivered orders, from 0 to 1. An order is on time when delivery is on or before the estimate.
+              column_configs:
+                - column_name: late_share
+                  synonyms:
+                    - late rate
+                    - delay share
+                - column_name: on_time_rate
+                  synonyms:
+                    - on time delivery
+                    - otd
+                - column_name: seller_id
+        instructions:
+          text_instructions:
+            - id: c0000000000000000000000000000001
+              content:
+                - Query each gold table on its own. Do not join them.
+                - Revenue is SUM of daily_sales.revenue. Do not add freight unless the question asks for freight or gross revenue.
+                - On-time rate is SUM(on_time_orders) / SUM(delivered_orders). Late share is SUM(late_orders) / SUM(delivered_orders). Do not average the seller rates.
+                - Repeat customer rate is the share of customer_rfm rows where is_repeat is true.
+                - Review score is the review-weighted mean, SUM(average_score * reviews) / SUM(reviews), not the average of daily averages.
+                - Rates are shares from 0 to 1. A result of 0.9 is 90 percent.
+                - Selling price means product_price_history.average_price.
+          sql_snippets:
+            filters:
+              - id: c3000000000000000000000000000001
+                sql:
+                  - customer_rfm.is_repeat = true
+                display_name: repeat customers
+                synonyms:
+                  - returning customers
+                  - repeat buyers
+                instruction:
+                  - Use when the question is about customers who bought more than once.
+            expressions:
+              - id: c2000000000000000000000000000001
+                alias: sale_month
+                sql:
+                  - DATE_TRUNC('MONTH', daily_sales.sale_date)
+                display_name: sale month
+                synonyms:
+                  - month
+                  - order month
+                instruction:
+                  - Use to roll daily revenue up to a month.
+            measures:
+              - id: c1000000000000000000000000000001
+                alias: revenue
+                sql:
+                  - SUM(daily_sales.revenue)
+                display_name: revenue
+                synonyms:
+                  - sales
+                  - merchandise revenue
+                instruction:
+                  - Item price only. Freight is excluded. Canceled orders are already removed.
+              - id: c1000000000000000000000000000002
+                alias: on_time_rate
+                sql:
+                  - SUM(seller_delivery.on_time_orders) / SUM(seller_delivery.delivered_orders)
+                display_name: on-time rate
+                synonyms:
+                  - on time delivery
+                  - otd
+                instruction:
+                  - Divide total on-time orders by total delivered orders.
+              - id: c1000000000000000000000000000003
+                alias: late_share
+                sql:
+                  - SUM(seller_delivery.late_orders) / SUM(seller_delivery.delivered_orders)
+                display_name: late share
+                synonyms:
+                  - late rate
+                  - delay share
+                instruction:
+                  - Divide total late orders by total delivered orders.
+              - id: c1000000000000000000000000000004
+                alias: repeat_customer_rate
+                sql:
+                  - SUM(CASE WHEN customer_rfm.is_repeat THEN 1 ELSE 0 END) / COUNT(customer_rfm.customer_unique_id)
+                display_name: repeat customer rate
+                synonyms:
+                  - repeat rate
+                  - returning customer rate
+                instruction:
+                  - Share of customers with at least two orders.
+              - id: c1000000000000000000000000000005
+                alias: average_review_score
+                sql:
+                  - SUM(review_trend.average_score * review_trend.reviews) / SUM(review_trend.reviews)
+                display_name: review score
+                synonyms:
+                  - rating
+                  - customer satisfaction
+                instruction:
+                  - Weight each day by its review count.
+          example_question_sqls:
+            - id: c4000000000000000000000000000001
+              question:
+                - What is total revenue?
+              sql:
+                - "SELECT SUM(revenue) AS revenue FROM ${var.catalog}.gold.daily_sales"
+            - id: c4000000000000000000000000000002
+              question:
+                - What is the on-time rate?
+              sql:
+                - "SELECT SUM(on_time_orders) / SUM(delivered_orders) AS on_time_rate FROM ${var.catalog}.gold.seller_delivery"
+            - id: c4000000000000000000000000000003
+              question:
+                - What is the late share?
+              sql:
+                - "SELECT SUM(late_orders) / SUM(delivered_orders) AS late_share FROM ${var.catalog}.gold.seller_delivery"
+            - id: c4000000000000000000000000000004
+              question:
+                - What is the repeat customer rate?
+              sql:
+                - "SELECT SUM(CASE WHEN is_repeat THEN 1 ELSE 0 END) / COUNT(*) AS repeat_customer_rate FROM ${var.catalog}.gold.customer_rfm"
+            - id: c4000000000000000000000000000005
+              question:
+                - What is the average review score?
+              sql:
+                - "SELECT SUM(average_score * reviews) / SUM(reviews) AS average_review_score FROM ${var.catalog}.gold.review_trend"
+        benchmarks:
+          questions:
+            - id: c5000000000000000000000000000001
+              question:
+                - What is total revenue?
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT SUM(revenue) AS revenue FROM ${var.catalog}.gold.daily_sales"
+            - id: c5000000000000000000000000000002
+              question:
+                - What is the on-time rate?
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT SUM(on_time_orders) / SUM(delivered_orders) AS on_time_rate FROM ${var.catalog}.gold.seller_delivery"
+            - id: c5000000000000000000000000000003
+              question:
+                - What is the late share?
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT SUM(late_orders) / SUM(delivered_orders) AS late_share FROM ${var.catalog}.gold.seller_delivery"
+            - id: c5000000000000000000000000000004
+              question:
+                - What is the repeat customer rate?
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT SUM(CASE WHEN is_repeat THEN 1 ELSE 0 END) / COUNT(*) AS repeat_customer_rate FROM ${var.catalog}.gold.customer_rfm"
+            - id: c5000000000000000000000000000005
+              question:
+                - What is the average review score?
+              answer:
+                - format: SQL
+                  content:
+                    - "SELECT SUM(average_score * reviews) / SUM(reviews) AS average_review_score FROM ${var.catalog}.gold.review_trend"

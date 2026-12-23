@@ -1,0 +1,64 @@
+# Declarative Automation Bundle for RetailPulse Lakehouse.
+# https://docs.databricks.com/aws/en/dev-tools/bundles/
+bundle:
+  name: retailpulse
+  uuid: c4e8a1f0-6b2d-4e7a-9f15-3d8a7c2b6e41
+  # Genie spaces deploy only with the direct engine.
+  engine: direct
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:
+    - .cursor/**
+    - docs/**
+    - tests/**
+    - site/**
+
+variables:
+  workspace_host:
+    description: >
+      Free Edition workspace URL, for example
+      https://dbc-xxxxxxxx-xxxx.cloud.databricks.com.
+      Replace the placeholder before the first deploy.
+    default: https://dbc-00000000-0000.cloud.databricks.com
+  catalog:
+    description: >
+      Existing Unity Catalog catalog. This bundle does not create catalogs.
+      Free Edition has no account API. Replace main if your workspace catalog
+      has another name.
+    default: main
+  schema:
+    description: Unity Catalog schema that receives pipeline datasets.
+  warehouse_id:
+    description: >
+      SQL warehouse ID for the Genie space and gold dashboards.
+      Free Edition provides one 2X-Small warehouse. Replace this placeholder
+      before deploy.
+    default: "0000000000000000"
+
+targets:
+  # Development copy. Resource names are prefixed, and the refresh schedule stays paused.
+  # https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+  dev:
+    mode: development
+    default: true
+    presets:
+      skip_name_prefix_for_schema: true
+    workspace:
+      host: ${var.workspace_host}
+      profile: DEFAULT
+    variables:
+      schema: ${workspace.current_user.short_name}_retailpulse
+
+  # Same Free Edition workspace, stable schema, schedule left active.
+  # Deploy this target only when a daily refresh should run.
+  prod:
+    mode: production
+    workspace:
+      host: ${var.workspace_host}
+      profile: DEFAULT
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: retailpulse

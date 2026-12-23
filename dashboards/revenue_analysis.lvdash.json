@@ -1,0 +1,137 @@
+{
+  "datasets": [
+    {
+      "name": "ds_daily_sales",
+      "displayName": "Daily sales",
+      "queryLines": [
+        "SELECT sale_date, orders, units, revenue, freight, gross_revenue, average_order_value\n",
+        "FROM daily_sales\n",
+        "ORDER BY sale_date\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "revenue",
+      "displayName": "Revenue Analysis",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily_sales",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "revenue", "expression": "SUM(`revenue`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Revenue", "showTitle": true},
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue",
+                  "displayName": "Revenue",
+                  "format": {"type": "number-currency", "currencyCode": "BRL", "abbreviation": "compact"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 4, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily_sales",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "orders", "expression": "SUM(`orders`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Orders", "showTitle": true},
+              "encodings": {
+                "value": {"fieldName": "orders", "displayName": "Orders"}
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 8, "y": 0, "width": 4, "height": 3},
+          "widget": {
+            "name": "average_order_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily_sales",
+                  "disaggregated": false,
+                  "fields": [
+                    {"name": "average_order_value", "expression": "SUM(`revenue`) / SUM(`orders`)"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {"title": "Average order value", "showTitle": true},
+              "encodings": {
+                "value": {
+                  "fieldName": "average_order_value",
+                  "displayName": "Average order value",
+                  "format": {"type": "number-currency", "currencyCode": "BRL"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "position": {"x": 0, "y": 3, "width": 12, "height": 6},
+          "widget": {
+            "name": "revenue_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {"name": "sale_date", "expression": "`sale_date`"},
+                    {"name": "revenue", "expression": "`revenue`"}
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {"title": "Revenue by day", "showTitle": true},
+              "encodings": {
+                "x": {"fieldName": "sale_date", "displayName": "Date", "scale": {"type": "temporal"}},
+                "y": {"fieldName": "revenue", "displayName": "Revenue", "scale": {"type": "quantitative"}}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

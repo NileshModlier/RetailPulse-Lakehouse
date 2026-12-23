@@ -1,0 +1,31 @@
+# JSON-line inputs for the gold materialized views. Managed volumes use
+# the parent schema location.
+
+resources:
+  volumes:
+    order_items:
+      catalog_name: ${resources.schemas.gold.catalog_name}
+      schema_name: ${resources.schemas.gold.name}
+      name: order_items
+      volume_type: MANAGED
+      comment: One Olist order item per line. price is merchandise, freight_value is separate.
+    order_reviews:
+      catalog_name: ${resources.schemas.gold.catalog_name}
+      schema_name: ${resources.schemas.gold.name}
+      name: order_reviews
+      volume_type: MANAGED
+      comment: One review per line. review_score is an integer from 1 to 5.
+    customers:
+      catalog_name: ${resources.schemas.gold.catalog_name}
+      schema_name: ${resources.schemas.gold.name}
+      name: customers
+      volume_type: MANAGED
+      comment: >
+        customer_id, customer_unique_id, customer_state, and
+        customer_zip_code_prefix. RFM uses the unique id. The ZIP prefix is masked.
+    delivery_promises:
+      catalog_name: ${resources.schemas.gold.catalog_name}
+      schema_name: ${resources.schemas.gold.name}
+      name: delivery_promises
+      volume_type: MANAGED
+      comment: order_id and estimated_delivery_ts for the on-time comparison.

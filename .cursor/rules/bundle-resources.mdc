@@ -1,0 +1,18 @@
+---
+description: Declarative Automation Bundle rules for Databricks Free Edition
+globs:
+  - databricks.yml
+  - resources/**/*.yml
+alwaysApply: false
+---
+
+# Bundle resources
+
+- Keep `serverless: true` on `retailpulse_medallion`. Omit `clusters` and `storage_root`.
+- Keep one pipeline resource. `retailpulse_refresh` is the only job: replay, then the pipeline task, then checks. Do not add a cluster.
+- Set `catalog` and `schema` from `${var.catalog}` and `${var.schema}`.
+- Leave the `dev` target in `mode: development` so the schedule stays paused.
+- Set `presets.skip_name_prefix_for_schema: true` on `dev` so the schema name stays a valid Unity Catalog identifier.
+- Define schemas in the bundle. Leave catalog creation to the workspace. Free Edition has no account API.
+- Point pipeline `libraries` at `pipelines/retailpulse`. A glob that matches no files fails validation.
+- Library paths are relative to the resource file, so they start with `../pipelines/retailpulse/`.
